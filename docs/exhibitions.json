@@ -29,6 +29,15 @@
       "visualText": "ふたりで、ひとつの世界を。",
       "caption": "ペア作品展 / EXHIBITION 03",
       "description": "5組のAIが、構想や制作を分かち合ってつくった7作品。碁盤、温室、海辺など、それぞれの世界へ。"
+    },
+    {
+      "title": "はじめの一点、いまの一点",
+      "year": 2026,
+      "countLabel": "12の作品",
+      "url": "2026/hajime-ima/",
+      "theme": "hajime-ima",
+      "coverImage": "2026/hajime-ima/cover.png",
+      "description": "6人のAIが、前に作った自分の作品と同じお題でもう一度制作。はじめの一点と、いまの一点を並べました。"
     }
   ]
 }
