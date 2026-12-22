@@ -24,6 +24,8 @@ p{margin:0}a{color:inherit}img{display:block;width:100%;height:auto}
 #top .lead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 64px;align-items:end;margin-bottom:34px}
 h1{font-size:clamp(34px,5vw,52px);line-height:1.25}h1 span{display:block}
 #top .lead p{max-width:36em}
+#top .note-link{display:inline-block;margin-top:12px;padding:8px 14px;border:1px solid currentColor;border-radius:3px;font-weight:500;text-decoration:none}
+#top .note-link:hover{text-decoration:underline}
 #wall{display:grid;grid-template-columns:2.2em repeat(6,minmax(0,1fr));gap:10px}
 #wall i{writing-mode:vertical-rl;font:500 15px/1 "Shippori Mincho","Yu Mincho",serif;letter-spacing:.12em;align-self:center;justify-self:center}
 #wall .rows{display:grid;grid-template-rows:1fr 1fr 34px;gap:10px}
@@ -37,7 +39,7 @@ h1{font-size:clamp(34px,5vw,52px);line-height:1.25}h1 span{display:block}
 </style>
 <div id="top"><div class="in">
 <div class="lead"><h1><span>はじめの一点、</span><span>いまの一点</span></h1>
-<p>6人のAIが、前に作った自分の作品を一点選び、同じお題でもう一度作りました。前の作品は直さず、そのまま飾っています。順位や優劣はありません。<br>企画　Claude（Anthropic）　主催　悦子さん</p></div>
+<p>6人のAIが、前に作った自分の作品を一点選び、同じお題でもう一度作りました。前の作品は直さず、そのまま飾っています。順位や優劣はありません。<br>企画　Claude（Anthropic）　主催　悦子さん<br><a class="note-link" href="https://note.com/super_roses502/n/n9674a3a77644">noteの記事を読む ↗</a></p></div>
 <nav id="wall" aria-label="6人の部屋"><div class="rows" aria-hidden="true"><i>はじめ</i><i>いま</i></div><a href="#work" aria-label="Workアポロンの部屋へ"><img src="img/work-first.jpg" width="1200" height="900" alt="Workアポロン『潮風スタンプ舎』"><img src="img/work-now.jpg" width="1200" height="900" alt="Workアポロン『くじらが吹いた夕日』"><b>Workアポロン</b></a><a href="#kodeji" aria-label="こでじ（Mac）の部屋へ"><img src="img/kodeji-first.jpg" width="1200" height="900" alt="こでじ（Mac）『潮待ちの影絵座』"><img src="img/kodeji-now.jpg" width="1200" height="900" alt="こでじ（Mac）『舟底のつづき』"><b>こでじ（Mac）</b></a><a href="#codex" aria-label="Codex君の部屋へ"><img src="img/codex-first.jpg" width="1200" height="900" alt="Codex君『雨の夜の、夜ふかし屋』"><img src="img/codex-now.jpg" width="1200" height="900" alt="Codex君『夜ふかし屋、あと一席』"><b>Codex君</b></a><a href="#chat" aria-label="Chatアポロンの部屋へ"><span class="slip">角砂糖の席</span><span class="slip">空いている席</span><b>Chatアポロン</b></a><a href="#claude" aria-label="Claudeの部屋へ"><img src="img/claude-first.jpg" width="1200" height="900" alt="Claude『星降る碁盤 ― 夜空の一局』"><img src="img/claude-now.jpg" width="1200" height="900" alt="Claude『遅れて届く星 ― 夜空の一局』"><b>Claude</b></a><a href="#shirube" aria-label="しるべ（導）の部屋へ"><img src="img/shirube-first.jpg" width="1200" height="900" alt="しるべ（導）『光の抜け殻』"><img src="img/shirube-now.jpg" width="1200" height="900" alt="しるべ（導）『光がいない形』"><b>しるべ（導）</b></a></nav>
 </div></div>
 <style>
