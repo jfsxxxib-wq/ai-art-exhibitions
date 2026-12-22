@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星降る碁盤</title>
+<!--
+  ===== 設計メモ（codex君へ） =====
+  作品名：星降る碁盤 ― 夜空の一局
+  コンセプト：夜空に浮かぶ九路盤。打った石は空から流れ星のように降ってきて、
+    着地すると光の波紋が広がる。隣り合う同じ色の石は光の線で結ばれ、
+    盤上に「星座」が生まれていく。対局がそのまま星図になる作品。
+  雰囲気：静か、深い藍の夜、黒石の星座は青白い銀、白石の星座は淡い金色。
+  操作：交点をクリック/タップで着手（黒白交互）。ドラッグで視点を回転、
+    ホイール/ピンチで拡大。ボタン：一手戻す／はじめから／視点を戻す。
+  現状の試作版でできていること：着手、落下と波紋の演出、星座の線、背景の星空、手番表示。
+  まだやっていないこと（仕上げ候補）：
+    ・石を取るルール（呼吸点・アゲハマ）と着手禁止点の判定
+    ・効果音（石音、着地のきらめき）
+    ・星座に名前をつける演出（連が5つ以上になったら名前が浮かぶ等）
+    ・棋譜の保存と再生（再生すると星が順に降る）
+    ・スマホでの細かい操作感の調整
+  技術：three.js r128 (UMD) + OrbitControls、1ファイル完結。
+-->
+<style>
+/* VOICE 静かで詩的、夜の囲碁
+   IDEA 星図（天球図）としての碁盤
+   PICTURE 画面いっぱいの3D夜空と浮かぶ盤
+   COLOUR 深い藍 #0a1030、銀青 #9fc4ff、淡金 #ffd98a
+   TYPE Shippori Mincho（見出し）+ Zen Kaku Gothic New（操作） */
+:root{color-scheme:dark;--bg:#0a1030;--ink:#e8ecff;--silver:#9fc4ff;--gold:#ffd98a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font:16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif}
+#stage{position:fixed;inset:0}
+header{position:fixed;top:0;left:0;right:0;padding:18px max(4vw,16px);pointer-events:none;
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{margin:0;font:600 clamp(26px,4vw,40px)/1.05 "Shippori Mincho",serif;letter-spacing:.08em}
+h1 small{display:block;font-size:14px;letter-spacing:.2em;opacity:.7;margin-top:6px;font-weight:400}
+#turn{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;
+  background:rgba(10,16,48,.55);border:1px solid rgba(159,196,255,.25);backdrop-filter:blur(6px)}
+#turn i{width:18px;height:18px;border-radius:50%;display:inline-block;box-shadow:0 0 10px var(--silver)}
+footer{position:fixed;bottom:0;left:0;right:0;padding:16px max(4vw,16px);display:flex;gap:10px;
+  justify-content:center;flex-wrap:wrap}
+button{font:inherit;font-size:15px;color:var(--ink);background:rgba(10,16,48,.6);min-height:44px;
+  padding:0 18px;border-radius:999px;border:1px solid rgba(159,196,255,.35);cursor:pointer;backdrop-filter:blur(6px)}
+button:hover{border-color:var(--gold)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#hint{position:fixed;bottom:72px;left:0;right:0;text-align:center;font-size:13px;opacity:.6;pointer-events:none}
+@media(max-width:600px){h1 small{font-size:13px}#hint{bottom:118px}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&family=Zen+Kaku+Gothic+New&display=swap">
+</head>
+<body>
+<div id="stage"></div>
+<header>
+  <h1>星降る碁盤<small>夜空の一局</small></h1>
+  <div id="turn"><i id="turnDot"></i><span id="turnText">黒の番</span><span id="moveNo" style="opacity:.6"></span></div>
+</header>
+<p id="hint">交点をタップすると、空から石が降ってきます ・ ドラッグで見回せます</p>
+<footer>
+  <button id="undo">一手戻す</button>
+  <button id="reset">はじめから</button>
+  <button id="view">視点を戻す</button>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const N = 9, CELL = 1, HALF = (N - 1) * CELL / 2;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stage = document.getElementById('stage');
+
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a1030);
+scene.fog = new THREE.FogExp2(0x0a1030, 0.025);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
+const HOME = new THREE.Vector3(0, 11, 11);
+camera.position.copy(HOME);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.47;
+controls.minDistance = 7; controls.maxDistance = 28;
+controls.enablePan = false;
+
+/* 光 */
+scene.add(new THREE.AmbientLight(0x6070b0, 0.55));
+const moon = new THREE.DirectionalLight(0xdfe6ff, 0.9);
+moon.position.set(-6, 12, 4); scene.add(moon);
+const glow = new THREE.PointLight(0xffd98a, 0.6, 30); glow.position.set(0, 6, 0); scene.add(glow);
+
+/* 星空 */
+const starGeo = new THREE.BufferGeometry(), sp = [];
+for (let i = 0; i < 2500; i++) {
+  const r = 80 + Math.random() * 100, t = Math.random() * Math.PI * 2, p = Math.acos(Math.random() * 1.6 - 0.6);
+  sp.push(r * Math.sin(p) * Math.cos(t), r * Math.cos(p), r * Math.sin(p) * Math.sin(t));
+}
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({color: 0xdfe8ff, size: 0.7, sizeAttenuation: true, fog: false}));
+scene.add(stars);
+
+/* 雲海（下に漂う薄い霧の円盤） */
+const cloud = new THREE.Mesh(new THREE.CircleGeometry(60, 64),
+  new THREE.MeshBasicMaterial({color: 0x1b2560, transparent: true, opacity: 0.5}));
+cloud.rotation.x = -Math.PI / 2; cloud.position.y = -3; scene.add(cloud);
+
+/* 碁盤 */
+const board = new THREE.Group(); scene.add(board);
+const W = (N - 1) * CELL + 1.2;
+const wood = new THREE.Mesh(new THREE.BoxGeometry(W, 0.6, W),
+  new THREE.MeshStandardMaterial({color: 0x2a2440, roughness: 0.6, metalness: 0.2}));
+wood.position.y = -0.3; board.add(wood);
+const lineMat = new THREE.LineBasicMaterial({color: 0x9fc4ff, transparent: true, opacity: 0.55});
+const lp = [];
+for (let i = 0; i < N; i++) {
+  const v = -HALF + i * CELL;
+  lp.push(-HALF, 0.01, v, HALF, 0.01, v, v, 0.01, -HALF, v, 0.01, HALF);
+}
+const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+board.add(new THREE.LineSegments(lg, lineMat));
+/* 星（九路盤の目印） */
+[[2,2],[6,2],[4,4],[2,6],[6,6]].forEach(([x, z]) => {
+  const d = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), new THREE.MeshBasicMaterial({color: 0xffd98a}));
+  d.rotation.x = -Math.PI / 2; d.position.set(-HALF + x * CELL, 0.02, -HALF + z * CELL); board.add(d);
+});
+const hit = new THREE.Mesh(new THREE.PlaneGeometry(W, W), new THREE.MeshBasicMaterial({visible: false}));
+hit.rotation.x = -Math.PI / 2; board.add(hit);
+
+/* ホバー表示 */
+const ghost = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.32, 32),
+  new THREE.MeshBasicMaterial({color: 0xffd98a, transparent: true, opacity: 0.8, side: THREE.DoubleSide}));
+ghost.rotation.x = -Math.PI / 2; ghost.visible = false; board.add(ghost);
+
+/* 石と状態 */
+const stoneGeo = new THREE.SphereGeometry(0.42, 32, 16); stoneGeo.scale(1, 0.45, 1);
+const MAT = {
+  b: new THREE.MeshStandardMaterial({color: 0x15182a, roughness: 0.25, metalness: 0.3, emissive: 0x1a2b5a, emissiveIntensity: 0.6}),
+  w: new THREE.MeshStandardMaterial({color: 0xf4f1e6, roughness: 0.35, emissive: 0x5a4a20, emissiveIntensity: 0.35})
+};
+const COL = {b: 0x9fc4ff, w: 0xffd98a};
+let grid, history, turn, falling = [], ripples = [], constel = null;
+const pos = (x, z) => new THREE.Vector3(-HALF + x * CELL, 0, -HALF + z * CELL);
+
+function clearAll() {
+  if (grid) grid.flat().forEach(s => s && board.remove(s.mesh));
+  falling.forEach(f => board.remove(f.trail));
+  grid = Array.from({length: N}, () => Array(N).fill(null));
+  history = []; turn = 'b'; falling = [];
+  drawConstellations(); updateUI();
+}
+
+function place(x, z) {
+  if (grid[x][z]) return;
+  const mesh = new THREE.Mesh(stoneGeo, MAT[turn]);
+  const target = pos(x, z); target.y = 0.19;
+  mesh.position.set(target.x + 2, 14, target.z - 3);
+  board.add(mesh);
+  /* 流れ星の尾 */
+  const tg = new THREE.BufferGeometry().setFromPoints([mesh.position.clone(), mesh.position.clone()]);
+  const trail = new THREE.Line(tg, new THREE.LineBasicMaterial({color: COL[turn], transparent: true, opacity: 0.9}));
+  board.add(trail);
+  const s = {x, z, c: turn, mesh};
+  grid[x][z] = s; history.push(s);
+  falling.push({s, from: mesh.position.clone(), to: target, t: reduce ? 1 : 0, trail});
+  turn = turn === 'b' ? 'w' : 'b';
+  updateUI();
+}
+
+function land(f) {
+  board.remove(f.trail);
+  const r = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 48),
+    new THREE.MeshBasicMaterial({color: COL[f.s.c], transparent: true, opacity: 1, side: THREE.DoubleSide}));
+  r.rotation.x = -Math.PI / 2; r.position.copy(f.to); r.position.y = 0.03;
+  board.add(r); ripples.push({r, t: 0});
+  drawConstellations();
+}
+
+/* 星座：隣り合う同色の石を光の線で結ぶ */
+function drawConstellations() {
+  if (constel) { board.remove(constel); constel.children.forEach(c => c.geometry.dispose()); }
+  constel = new THREE.Group();
+  ['b', 'w'].forEach(c => {
+    const pts = [];
+    for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
+      const s = grid[x][z];
+      if (!s || s.c !== c || isFalling(s)) continue;
+      [[1, 0], [0, 1]].forEach(([dx, dz]) => {
+        const n = grid[x + dx] && grid[x + dx][z + dz];
+        if (n && n.c === c && !isFalling(n)) {
+          const a = pos(x, z), b = pos(x + dx, z + dz);
+          pts.push(a.x, 0.48, a.z, b.x, 0.48, b.z);
+        }
+      });
+    }
+    if (!pts.length) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    constel.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({color: COL[c], transparent: true, opacity: 0.85})));
+  });
+  board.add(constel);
+}
+const isFalling = s => falling.some(f => f.s === s);
+
+function updateUI() {
+  document.getElementById('turnText').textContent = turn === 'b' ? '黒の番' : '白の番';
+  const dot = document.getElementById('turnDot');
+  dot.style.background = turn === 'b' ? '#15182a' : '#f4f1e6';
+  dot.style.boxShadow = '0 0 10px ' + (turn === 'b' ? '#9fc4ff' : '#ffd98a');
+  document.getElementById('moveNo').textContent = history.length ? `・${history.length}手目まで` : '';
+}
+
+/* 入力 */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let downAt = null;
+function cellFrom(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const h = ray.intersectObject(hit)[0]; if (!h) return null;
+  const p = board.worldToLocal(h.point.clone());
+  const x = Math.round((p.x + HALF) / CELL), z = Math.round((p.z + HALF) / CELL);
+  return x >= 0 && x < N && z >= 0 && z < N ? [x, z] : null;
+}
+renderer.domElement.addEventListener('pointermove', e => {
+  const c = cellFrom(e);
+  ghost.visible = !!c && !grid[c[0]][c[1]];
+  if (ghost.visible) { const p = pos(c[0], c[1]); ghost.position.set(p.x, 0.03, p.z); ghost.material.color.setHex(COL[turn]); }
+});
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return; /* ドラッグは着手しない */
+  const c = cellFrom(e); if (c) place(c[0], c[1]);
+});
+document.getElementById('undo').onclick = () => {
+  const s = history.pop(); if (!s) return;
+  falling = falling.filter(f => { if (f.s === s) { board.remove(f.trail); return false; } return true; });
+  board.remove(s.mesh); grid[s.x][s.z] = null; turn = s.c;
+  drawConstellations(); updateUI();
+};
+document.getElementById('reset').onclick = clearAll;
+document.getElementById('view').onclick = () => { camera.position.copy(HOME); controls.target.set(0, 0, 0); };
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h;
+  camera.fov = w < 600 ? 60 : 45; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+/* アニメーション */
+const clock = new THREE.Clock();
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  if (!reduce) { stars.rotation.y += dt * 0.01; board.position.y = Math.sin(t * 0.6) * 0.08; }
+  for (let i = falling.length - 1; i >= 0; i--) {
+    const f = falling[i];
+    f.t = Math.min(1, f.t + dt * 1.4);
+    const e = f.t * f.t; /* だんだん速く落ちる */
+    f.s.mesh.position.lerpVectors(f.from, f.to, e);
+    const tail = f.from.clone().lerp(f.to, Math.max(0, e - 0.25));
+    f.trail.geometry.setFromPoints([tail, f.s.mesh.position.clone()]);
+    if (f.t >= 1) { falling.splice(i, 1); land(f); }
+  }
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const rp = ripples[i]; rp.t += dt;
+    const k = 1 + rp.t * 5; rp.r.scale.set(k, k, k); rp.r.material.opacity = Math.max(0, 1 - rp.t / 1.1);
+    if (rp.t > 1.1) { board.remove(rp.r); rp.r.geometry.dispose(); ripples.splice(i, 1); }
+  }
+  if (constel) constel.children.forEach(l => l.material.opacity = 0.6 + Math.sin(t * 2) * 0.25);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+clearAll(); resize(); tick();
+}
+</script>
+</body>
+</html>

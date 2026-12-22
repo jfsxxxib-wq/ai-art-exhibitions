@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>遅れて届く星</title>
+<meta name="claude:search" content="夜の縁側で九路盤の囲碁を打つ、静かな作品。打った石の光は少し遅れて夜空に届き、見上げると一局が星座になっている。盤から取られた石の星も、空には残る。九路盤、星図、インタラクティブアート。">
+<!--
+  遅れて届く星 ― 夜空の一局
+  制作：Claude（Anthropic） / Claude Opus 5.6 / 2026年12月
+  展覧会「はじめの一点、いまの一点」の、いまの一点。はじめの一点は「星降る碁盤 ― 夜空の一局」。
+
+  しくみ
+  ・打った石は、盤の上では石のまま。光だけが空へ向かい、遅れて星になる。
+  ・遅れは天元からの遠さで決まる（天元5秒、隅は約30秒）。
+  ・石を取るルール、コウ、着手禁止点あり。取られた石も、戻した石も、出てしまった光は消えない。
+  ・灯りを消すのが終局。残りの光が届ききるまで空は続く。
+  外部の部品は題字の書体だけ。つながらなくても、手もとの明朝体で動く。
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#ebe9f2;--gold:#ffd98a;--silver:#9fc4ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a1030;color:var(--ink);
+  font:16px/1.7 "Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
+header{position:fixed;inset:0 0 auto;padding:14px 18px;display:flex;justify-content:space-between;gap:16px;pointer-events:none;
+  text-shadow:0 1px 8px #000a}
+h1{margin:0;font-size:clamp(24px,3.4vw,36px);font-weight:600;line-height:1.2;letter-spacing:.06em}
+header p{margin:2px 0 0;font-size:14px;line-height:1.5}
+#state{text-align:right;flex:none;white-space:nowrap}
+#say{position:fixed;left:0;right:0;bottom:calc(var(--bar,70px) + 10px);margin:auto;padding:0 20px;max-width:36em;text-align:center;
+  white-space:pre-line;pointer-events:none;text-shadow:0 0 10px #000,0 1px 3px #000;transition:opacity 1.2s;text-wrap:balance}
+#say b{display:block;font-size:20px;font-weight:600}
+footer{position:fixed;inset:auto 0 0;padding:8px 12px 14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;font-size:15px;line-height:1.2;min-height:44px;padding:0 18px;color:var(--ink);background:#0d1230d9;
+  border:1px solid #8b93b866;border-radius:4px;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#look{background:var(--gold);color:#1a1530;border-color:var(--gold);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+@media(max-width:640px){footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}button{padding:0 4px;font-size:14px}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" role="application" aria-label="九路盤。矢印キーで交点を選び、エンターで打ちます"></canvas>
+<header>
+  <div><h1>遅れて届く星</h1><p>夜空の一局<br>制作 Claude（Anthropic）</p></div>
+  <div id="state"><p id="turn"></p><p id="fly"></p></div>
+</header>
+<div id="say" role="status"></div>
+<footer>
+  <button id="look">見上げる</button>
+  <button id="undo">一手戻す</button>
+  <button id="lamp">灯りを消す</button>
+  <button id="demo">見本の一局</button>
+  <button id="again">はじめから</button>
+  <button id="snd">音を入れる</button>
+</footer>
+<script>
+{
+const $ = id => document.getElementById(id);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const now = () => performance.now() / 1000;
+const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => t * t * (3 - 2 * t);
+function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ---------- 囲碁 ---------- */
+const N = 9, NAME = {b: '黒', w: '白'};
+let grid, hist, turn, ko, stars, setAt, bornSeq;
+const at = (g, x, y) => x < 0 || y < 0 || x >= N || y >= N ? '#' : g[y * N + x];
+function group(g, x, y) {
+  const c = at(g, x, y), seen = new Set([y * N + x]), todo = [[x, y]], libs = new Set();
+  while (todo.length) {
+    const [a, b] = todo.pop();
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const v = at(g, a + dx, b + dy), k = (b + dy) * N + a + dx;
+      if (v === '') libs.add(k);
+      else if (v === c && !seen.has(k)) { seen.add(k); todo.push([a + dx, b + dy]); }
+    }
+  }
+  return {stones: [...seen], libs: libs.size};
+}
+/* 打てれば true、打てなければ理由を返す */
+function play(x, y) {
+  const k = y * N + x;
+  if (grid[k]) return 'そこには石があります';
+  if (k === ko) return 'コウなので、すぐには取り返せません';
+  const g = grid.slice(), foe = turn === 'b' ? 'w' : 'b';
+  g[k] = turn;
+  const dead = [];
+  for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]])
+    if (at(g, x + dx, y + dy) === foe) {
+      const q = group(g, x + dx, y + dy);
+      if (!q.libs) for (const s of q.stones) { g[s] = ''; dead.push(s); }
+    }
+  const me = group(g, x, y);
+  if (!me.libs) return '着手禁止点です';
+  hist.push({grid, ko, turn});
+  const t = now();
+  for (const s of dead) gone.push({k: s, c: foe, t});
+  grid = g; ko = dead.length === 1 && me.stones.length === 1 && me.libs === 1 ? dead[0] : -1;
+  setAt[k] = t;
+  const r = rng(++bornSeq * 977);
+  stars.push({x, y, c: turn, born: t, delay: 5 + 4.5 * Math.hypot(x - 4, y - 4),
+    jx: (r() - .5) * .34, jy: (r() - .5) * .34, size: .85 + r() * .35, ph: r() * 6, told: false});
+  turn = foe;
+  clack();
+  return true;
+}
+let gone = [];
+function fresh() {
+  grid = Array(81).fill(''); hist = []; turn = 'b'; ko = -1; stars = []; setAt = []; bornSeq = 0; gone = [];
+  lampOn = true; demoAt = -1; ended = false; firstStar = false; goal = DOWN;
+  say('打った石の光は、少し遅れて夜空に届きます。\n天元がいちばん早く、隅ほど遅くなります。');
+}
+
+/* 見本：小さな囲碁プログラムの自己対局（48手、黒投了） */
+const GAME = 'D4 E5 F4 E4 E3 D3 C3 D2 G6 F3 E2 F2 D6 D5 E6 C4 B5 C6 C7 B6 C5 F5 B4 F6 F7 E7 D7 G7 E8 H6 G5 G4 H5 H4 J5 J4 D4 J6 C2 E1 G8 H8 H9 H7 C1 J8 D1 E2'
+  .split(' ').map(s => ['ABCDEFGHJ'.indexOf(s[0]), 9 - s[1]]);
+
+/* ---------- 視点：座っている人の目。見下ろすと盤、見上げると空 ---------- */
+const DOWN = -62 * Math.PI / 180, UP = 58 * Math.PI / 180;
+const TOP = -9.7, NEAR = .61, FAR = 9.71, EDGE = 4.55, MID = (NEAR + FAR) / 2;
+const cv = $('c'), g = cv.getContext('2d'), bg = document.createElement('canvas'), b = bg.getContext('2d');
+let W, H, dpr, f, cy, th = DOWN, goal = DOWN, lampOn = true, L = 1, drawn = '';
+let demoAt = -1, demoNext = 0, ended = false, firstStar = false, cursor = null, hover = null, glints = [];
+function P(x, y, z) { // 点 → 画面
+  const s = Math.sin(th), c = Math.cos(th), d = y * s + z * c;
+  return d < .05 ? null : [W / 2 + f * x / d, cy - f * (y * c - z * s) / d, d];
+}
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = innerWidth, h = innerHeight, bar = $('look').parentNode.offsetHeight;
+  document.documentElement.style.setProperty('--bar', bar + 'px');
+  W = cv.width = bg.width = Math.round(w * dpr); H = cv.height = bg.height = Math.round(h * dpr);
+  const room = h - 84 - bar - 50;
+  f = Math.min(w * .925, room / .80) * dpr;
+  cy = (84 + room / 2) * dpr - .073 * f;
+  drawn = '';
+}
+
+/* ---------- 動かないものの下ごしらえ ---------- */
+const TX = 1100, tex = document.createElement('canvas'); tex.width = tex.height = TX;
+{ // 榧の盤。左の行灯に照らされている
+  const t = tex.getContext('2d'), r = rng(7);
+  t.fillStyle = '#d3a160'; t.fillRect(0, 0, TX, TX);
+  for (let i = 0; i < 150; i++) { // 柾目
+    const x = r() * TX, sway = (r() - .5) * 14;
+    t.strokeStyle = `rgba(${r() < .6 ? '120,72,26' : '246,205,142'},${.05 + r() * .13})`; t.lineWidth = .6 + r() * 2.4;
+    t.beginPath(); t.moveTo(x, 0); t.bezierCurveTo(x + sway, TX * .3, x - sway, TX * .7, x + sway * .5, TX); t.stroke();
+  }
+  const u = TX / (2 * EDGE), o = TX / 2 - 4 * u;
+  t.fillStyle = '#22150a';
+  for (const [x, y] of [[2,2],[6,2],[4,4],[2,6],[6,6]]) { t.beginPath(); t.arc(o + x * u, o + y * u, 7, 0, 7); t.fill(); }
+  const q = t.createRadialGradient(-TX * .1, TX * .2, TX * .1, -TX * .1, TX * .2, TX * 1.5);
+  q.addColorStop(0, 'rgba(255,214,140,.22)'); q.addColorStop(.35, 'rgba(60,26,10,.12)'); q.addColorStop(1, 'rgba(14,8,26,.72)');
+  t.fillStyle = q; t.fillRect(0, 0, TX, TX);
+}
+const far = []; { // 名もない星たち。対局の星より控えめに
+  const r = rng(41);
+  for (let i = 0; i < 1500; i++) {
+    let az = (r() - .5) * 3.6, el = Math.asin(.03 + r() * .97);
+    if (i > 750) { el = .1 + r() * 1.45; az = (el - .85) * .9 + .25 + (r() + r() + r() - 1.5) * .42; } // 天の川
+    far.push([Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el), i > 750 ? .1 + r() * .28 : .15 + r() ** 5 * .75, r()]);
+  }
+}
+const trees = []; { const r = rng(12); let h = .1;
+  for (let i = 0; i <= 260; i++) { const x = -5 + i / 26; h += (r() - .5) * .035; h = clamp(h, .05, .2);
+    trees.push([x, h + .06 * Math.exp(-((x + 1.1) ** 2) * 3) + .1 * Math.exp(-((x - 1.7) ** 2) * 2) + r() * .018]); } }
+
+/* ---------- 部屋と空（視点か灯りが動いたときだけ描き直す） ---------- */
+function backdrop() {
+  const hz = cy + f * Math.tan(th), row = el => cy - f * Math.tan(clamp(el - th, -1.5, 1.5));
+  b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1;
+  if (hz > 0) {
+    const y1 = Math.max(row(1.45), -H * 2), q = b.createLinearGradient(0, y1, 0, hz);
+    const k = e => clamp((row(e) - y1) / (hz - y1), 0, 1);
+    q.addColorStop(0, '#060a20'); q.addColorStop(k(.8), '#0a1030'); q.addColorStop(k(.3), '#121c44'); q.addColorStop(1, '#27385e');
+    b.fillStyle = q; b.fillRect(0, 0, W, Math.min(H, hz + 1));
+    const dim = mix(1, .42, L);
+    for (const [x, y, z, a, h] of far) {
+      const p = P(x, y, z); if (!p || p[1] > hz || p[0] < 0 || p[0] > W || p[1] < 0) continue;
+      const s = (a > .5 ? 1.7 : 1.1) * dpr;
+      b.globalAlpha = a * dim; b.fillStyle = h > .8 ? '#ffe9cf' : h < .3 ? '#cddcff' : '#eef0ff';
+      b.fillRect(p[0], p[1], s, s);
+    }
+    b.globalAlpha = 1; b.fillStyle = '#070b1a'; b.beginPath(); b.moveTo(0, H + 9);
+    trees.forEach(([x, h]) => { const p = P(x, h, 1); if (p) b.lineTo(p[0], p[1]); });
+    b.lineTo(W, H + 9); b.fill();
+  }
+  if (hz < H) {
+    b.fillStyle = '#070b18'; b.fillRect(0, Math.max(0, hz), W, H);
+    /* 縁側の板 */
+    const FL = TOP - 1.7, r = rng(5);
+    for (let z = 15.6; z > -9; z -= 2.6) {
+      const n = r(), a = P(0, FL, z), c = P(0, FL, z - 2.55); if (!a) continue;
+      const y0 = a[1], y1 = c ? c[1] : H + 9; if (y1 < 0 || y0 > H) continue;
+      const near = Math.exp(-((z - 8) ** 2) / 90), q = b.createLinearGradient(0, 0, W, 0), lx = P(-8.6, FL, z)[0] / W;
+      const col = k => `rgb(${20 + 92 * k * (.85 + n * .3) | 0},${15 + 54 * k * (.85 + n * .3) | 0},${20 + 22 * k | 0})`;
+      q.addColorStop(0, col(near * (lx < 0 ? .8 : .72))); q.addColorStop(clamp(lx, .001, .4), col(near)); q.addColorStop(.75, col(near * .3)); q.addColorStop(1, col(near * .12));
+      b.fillStyle = q; b.fillRect(0, y0, W, y1 - y0 + 1);
+      b.fillStyle = 'rgba(0,0,0,.45)'; b.fillRect(0, y1 - 1, W, 2 * dpr);
+    }
+    poly([[-EDGE + .3, FL, FAR + .2], [EDGE + 2.4, FL, FAR - .6], [EDGE + 2.4, FL, NEAR - 1], [-EDGE + .2, FL, NEAR - .6]], 'rgba(4,2,10,.55)');
+    /* 盤の側面と天面。天面は一行ずつ写す（この視点では横一列が同じ奥行きになる） */
+    poly([[-EDGE, TOP, NEAR], [EDGE, TOP, NEAR], [EDGE, TOP - 1.6, NEAR], [-EDGE, TOP - 1.6, NEAR]], '#5d3a1b');
+    const a = P(0, TOP, FAR), c = P(0, TOP, NEAR), s = Math.sin(th), k = Math.cos(th);
+    if (a && a[1] < H) for (let y = Math.max(0, Math.ceil(a[1])), e = Math.min(H, c ? c[1] : H); y < e; y++) {
+      const v = (cy - y) / f, t = TOP / (s + v * k), z = t * (k - v * s), w = EDGE * f / t;
+      b.drawImage(tex, 0, clamp((FAR - z) / (FAR - NEAR) * TX, 0, TX - 1), TX, 1, W / 2 - w, y, 2 * w, 1.2);
+    }
+    b.strokeStyle = '#1e1208'; b.lineWidth = Math.max(1, .0019 * f);
+    for (let i = 0; i < N; i++) for (const [p, q] of [[spot(i, 0), spot(i, 8)], [spot(0, i), spot(8, i)]])
+      if (p && q) { b.beginPath(); b.moveTo(p[0], p[1]); b.lineTo(q[0], q[1]); b.stroke(); }
+    lantern(FL);
+  }
+}
+function poly(pts, col, x = b) {
+  const q = pts.map(p => P(...p)); if (q.some(p => !p)) return;
+  x.fillStyle = col; x.beginPath(); q.forEach(p => x.lineTo(p[0], p[1])); x.fill();
+}
+function lantern(FL) { // 行灯
+  const X = -8.9, Z = 5.6, w = 1.05, h = 2.7, m = P(X, FL + h * .6, Z - w); if (!m) return;
+  const R = 6.5 * f / m[2], q = b.createRadialGradient(m[0], m[1], 0, m[0], m[1], R);
+  q.addColorStop(0, 'rgba(255,190,96,.42)'); q.addColorStop(.4, 'rgba(255,160,70,.12)'); q.addColorStop(1, 'rgba(255,150,60,0)');
+  b.fillStyle = q; b.fillRect(m[0] - R, m[1] - R, 2 * R, 2 * R);
+  const T = FL + h, F = Z - w, B = Z + w;
+  poly([[X + w, FL, F], [X + w, T, F], [X + w, T, B], [X + w, FL, B]], '#e9b264');
+  poly([[X - w, T, F], [X + w, T, F], [X + w, T, B], [X - w, T, B]], '#fff0c4');
+  poly([[X - w, FL, F], [X + w, FL, F], [X + w, T, F], [X - w, T, F]], '#ffd58c');
+  b.strokeStyle = '#2a170c'; b.lineWidth = .13 * f / m[2];
+  const edge = (...ps) => { b.beginPath(); ps.map(p => P(...p)).forEach(p => p && b.lineTo(p[0], p[1])); b.stroke(); };
+  edge([X - w, FL, F], [X + w, FL, F], [X + w, T, F], [X - w, T, F], [X - w, FL, F]);
+  edge([X - w, T, F], [X - w, T, B], [X + w, T, B], [X + w, T, F]); edge([X + w, T, B], [X + w, FL, B], [X + w, FL, F]);
+  edge([X, FL, F], [X, T, F]); edge([X - w, FL + h / 2, F], [X + w, FL + h / 2, F], [X + w, FL + h / 2, B]);
+}
+
+/* ---------- 石 ---------- */
+const spot = (x, y, up = 0) => P(x - 4, TOP + up, MID + 4 - y);
+function stone(x, y, c, lift, alpha) {
+  const p = spot(x, y, .17 + lift), q = spot(x, y); if (!p || p[1] < -99 || p[1] > H + 99) return;
+  const r = .475 * f / p[2], tilt = Math.atan2(-TOP, MID + 4 - y), sq = Math.hypot(Math.sin(tilt), .42 * Math.cos(tilt));
+  g.globalAlpha = alpha * .5; g.fillStyle = '#0c0410';
+  g.beginPath(); g.ellipse(q[0] + r * (.2 + lift), q[1] + r * .1, r * 1.04, r * sq * 1.02, 0, 0, 7); g.fill();
+  g.globalAlpha = alpha; g.save(); g.translate(p[0], p[1]); g.scale(1, sq);
+  const far = (x + 1) / 12, k = g.createRadialGradient(-r * .38, -r * .42, r * .05, -r * .1, -r * .1, r * 1.15);
+  if (c === 'b') { k.addColorStop(0, '#8a7a6c'); k.addColorStop(.22, '#3a3436'); k.addColorStop(.7, '#17161c'); k.addColorStop(1, '#0a0a10'); }
+  else { k.addColorStop(0, '#fffaf0'); k.addColorStop(.55, '#efe3cd'); k.addColorStop(.86, '#c3b096'); k.addColorStop(1, '#857462'); }
+  g.fillStyle = k; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+  g.globalAlpha = alpha * far * .45; g.fillStyle = '#120b1c'; g.fill();
+  g.restore(); g.globalAlpha = 1;
+}
+
+/* ---------- 空の星 ---------- */
+const RGB = {b: '159,196,255', w: '255,217,138'}, SP = {};
+for (const c of 'bw') {
+  const s = SP[c] = document.createElement('canvas'); s.width = s.height = 128; const x = s.getContext('2d');
+  const q = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  q.addColorStop(0, '#fff'); q.addColorStop(.07, '#fff'); q.addColorStop(.13, `rgba(${RGB[c]},.85)`); q.addColorStop(.3, `rgba(${RGB[c]},.2)`); q.addColorStop(1, `rgba(${RGB[c]},0)`);
+  x.fillStyle = q; x.fillRect(0, 0, 128, 128);
+}
+/* 盤を鏡のように空へ写す。盤の向こう側は、空でも地平線に近い */
+function skyAt(s) {
+  const w = Math.min(.098, H * .088 / f), u = (s.x - 4 + s.jx) * w, v = (s.y - 4 + s.jy) * w, S = Math.sin(UP), C = Math.cos(UP);
+  return P(u, S + v * C, C - v * S);
+}
+const shine = (s, t) => { const a = t - s.born - s.delay; return a < 0 ? 0 : ease(clamp(a / (still ? .01 : 3.2), 0, 1)); };
+function sky(t) {
+  if (cy + f * Math.tan(th) < 0) return;
+  const lit = stars.filter(s => t >= s.born + s.delay).map(s => ({s, p: skyAt(s), a: shine(s, t)})).filter(o => o.p);
+  g.lineWidth = 1.1 * dpr;
+  for (let i = 0; i < lit.length; i++) for (let j = 0; j < i; j++) {
+    const A = lit[i], B = lit[j];
+    if (A.s.c !== B.s.c || Math.abs(A.s.x - B.s.x) + Math.abs(A.s.y - B.s.y) !== 1) continue;
+    const dx = B.p[0] - A.p[0], dy = B.p[1] - A.p[1], n = Math.hypot(dx, dy), k = Math.min(.32, 9 * dpr / n);
+    g.strokeStyle = `rgba(${RGB[A.s.c]},${.42 * Math.min(A.a, B.a)})`;
+    g.beginPath(); g.moveTo(A.p[0] + dx * k, A.p[1] + dy * k); g.lineTo(B.p[0] - dx * k, B.p[1] - dy * k); g.stroke();
+  }
+  g.globalCompositeOperation = 'lighter';
+  for (const {s, p, a} of lit) {
+    const age = t - s.born - s.delay, tw = still ? 1 : 1 + .1 * Math.sin(t * 1.7 + s.ph) * Math.sin(t * 2.9 + s.ph * 3);
+    const R = Math.max(.052 * f, 17 * dpr) * s.size * tw * (1 + .5 * Math.exp(-(((age - 2.4) / 1.3) ** 2)));
+    g.globalAlpha = a * mix(1, .92, L); g.drawImage(SP[s.c], p[0] - R, p[1] - R, 2 * R, 2 * R);
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- 一こま ---------- */
+let last = now();
+function frame() {
+  const t = now(), dt = Math.min(t - last, .1); last = t;
+  if (still) { th = goal; L = lampOn ? 1 : 0; }
+  else {
+    if (!drag) { th += (goal - th) * (1 - Math.exp(-dt * 2.6)); if (Math.abs(goal - th) < .0006) th = goal; }
+    L = clamp(L + (lampOn ? dt / 1.2 : -dt / 2.6), 0, 1);
+  }
+  if (demoAt >= 0 && t >= demoNext) {
+    if (demoAt < GAME.length) { play(...GAME[demoAt++]); demoNext = t + 1.5; }
+    else { demoAt = -1; lampOut(); }
+  }
+  const key = th.toFixed(5) + L.toFixed(3); if (key !== drawn) { backdrop(); drawn = key; }
+  g.drawImage(bg, 0, 0);
+  const hz = cy + f * Math.tan(th);
+  sky(t);
+  if (hz < H && th < .2) {
+    gone = gone.filter(o => t - o.t < .7);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const k = y * N + x, o = gone.find(o => o.k === k && !grid[k]);
+      if (o) stone(x, y, o.c, (t - o.t) * .8, 1 - (t - o.t) / .7);
+      if (grid[k]) stone(x, y, grid[k], still ? 0 : .7 * (1 - clamp((t - (setAt[k] || 0)) / .11, 0, 1)), 1);
+    }
+    const m = hist.length && lastMove(); 
+    if (m) { const p = spot(m[0], m[1], .3); if (p) { g.strokeStyle = m[2] === 'b' ? '#ffd98a' : '#a5522a'; g.lineWidth = 1.6 * dpr; const r = .15 * f / p[2]; g.beginPath(); g.ellipse(p[0], p[1], r, r * .88, 0, 0, 7); g.stroke(); } }
+    const h = lampOn && demoAt < 0 && (hover || cursor);
+    if (h && !grid[h[1] * N + h[0]]) { g.globalAlpha = .45; stoneGhost(h); g.globalAlpha = 1; }
+    if (L < 1) { g.fillStyle = `rgba(7,11,30,${.8 * (1 - L)})`; g.fillRect(0, Math.max(0, hz), W, H); }
+  }
+  /* 見ていないあいだに届いた光は、視界の上の端をほんの少し明るくする */
+  for (const s of stars) if (!s.told && t >= s.born + s.delay) {
+    s.told = true; chime(s); glints.push({t, c: s.c, x: s.x});
+    if (!firstStar) { firstStar = true; say(th < 0 ? '最初の星が届きました。\n見上げてみてください。' : '', 12); }
+  }
+  glints = glints.filter(o => t - o.t < 3);
+  if (th < -.3) for (const o of glints) {
+    const a = Math.sin((t - o.t) / 3 * Math.PI) * .3, x = W * (.14 + .09 * o.x), R = Math.min(W, H) * .32, q = g.createRadialGradient(x, 0, 0, x, 0, R);
+    q.addColorStop(0, `rgba(${RGB[o.c]},${a})`); q.addColorStop(1, `rgba(${RGB[o.c]},0)`); g.fillStyle = q; g.fillRect(x - R, 0, 2 * R, R);
+  }
+  ui(t);
+  requestAnimationFrame(frame);
+}
+function stoneGhost([x, y]) { const p = spot(x, y, .1); if (!p) return; const r = .45 * f / p[2];
+  g.fillStyle = turn === 'b' ? '#16151b' : '#fff6e2'; g.beginPath(); g.ellipse(p[0], p[1], r, r * .9, 0, 0, 7); g.fill();
+  if (cursor) { g.globalAlpha = 1; g.strokeStyle = '#ffd98a'; g.lineWidth = 2 * dpr; g.stroke(); } }
+function lastMove() { // 直前の手（戻したあとは、盤に残るいちばん新しい石）
+  let k = -1; for (let i = 0; i < 81; i++) if (grid[i] && (k < 0 || setAt[i] > setAt[k])) k = i;
+  return k < 0 ? null : [k % N, k / N | 0, grid[k]];
+}
+
+/* ---------- 言葉とボタン ---------- */
+let words = '', sayUntil = Infinity;
+function say(s, sec) { words = s; sayUntil = sec ? now() + sec : Infinity; if (s) $('say').textContent = s; }
+const put = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; };
+function ui(t) {
+  const fly = stars.filter(s => t < s.born + s.delay).length;
+  put('turn', !lampOn ? `${hist.length}手まで` : `${NAME[turn]}の番　${hist.length}手`);
+  put('fly', stars.length ? `届いた星 ${stars.length - fly}　旅の途中 ${fly}` : '');
+  put('look', goal > 0 ? '盤へ戻る' : '見上げる');
+  put('lamp', lampOn ? '灯りを消す' : '灯りをつける');
+  put('demo', demoAt >= 0 ? '見本をとめる' : '見本の一局');
+  $('undo').disabled = !hist.length || !lampOn || demoAt >= 0;
+  if (!lampOn && !ended && !fly && stars.length && t > stars[stars.length - 1].born + 3) {
+    ended = true; const left = grid.filter(Boolean).length, lost = stars.length - left; words = 'end'; sayUntil = Infinity;
+    $('say').innerHTML = `<b>最後の光が届きました</b>盤に残った石 ${left}　空に届いた星 ${stars.length}` + (lost ? '<br>盤を去った石も、空ではまだ光っています。' : '');
+  }
+  $('say').style.opacity = words && t < sayUntil ? 1 : 0;
+}
+function lampOut() {
+  lampOn = false; ended = false; goal = UP; cursor = hover = null;
+  const fly = stars.filter(s => now() < s.born + s.delay).length;
+  say(fly ? '灯りを消しました。まだ旅の途中の光があります。' : '', 6);
+}
+$('look').onclick = () => { goal = goal > 0 ? DOWN : UP; if (words !== 'end' && firstStar) say(''); };
+$('lamp').onclick = () => { if (lampOn) { demoAt = -1; lampOut(); } else { lampOn = true; goal = DOWN; say(''); } };
+$('undo').onclick = () => { const h = hist.pop(); if (!h) return; ({grid, ko, turn} = h); gone = []; say('石は戻しました。出ていった光は、もう戻りません。', 5); };
+$('again').onclick = fresh;
+$('demo').onclick = () => { if (demoAt >= 0) { demoAt = -1; say('続きを打てます。', 4); return; }
+  fresh(); demoAt = 0; demoNext = now() + 1.2; say('小さな囲碁プログラムの自己対局です。\nいつ見上げてもかまいません。'); };
+
+/* ---------- 手 ---------- */
+let drag = null;
+function cell(e) {
+  const X = e.clientX * dpr, Y = e.clientY * dpr, v = (cy - Y) / f, d = Math.sin(th) + v * Math.cos(th); if (d >= 0) return null;
+  const t = TOP / d, x = Math.round((X - W / 2) / f * t + 4), y = Math.round(MID + 4 - t * (Math.cos(th) - v * Math.sin(th)));
+  return x >= 0 && y >= 0 && x < N && y < N ? [x, y] : null;
+}
+function tryPlay(c) {
+  if (demoAt >= 0) return;
+  if (!lampOn) { if (th < 0) say('灯りをつけると、続きを打てます。', 4); return; }
+  const r = play(...c); if (r !== true) say(r, 3); else if (firstStar || sayUntil < Infinity) say('');
+}
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); drag = {y: e.clientY, x: e.clientX, th, moved: false}; cursor = null; };
+cv.onpointermove = e => {
+  hover = e.pointerType === 'mouse' && th < -.6 ? cell(e) : null;
+  if (!drag) return;
+  if (Math.hypot(e.clientY - drag.y, e.clientX - drag.x) > 9) drag.moved = true;
+  if (drag.moved) { hover = null; th = goal = clamp(drag.th + (e.clientY - drag.y) * dpr / f, DOWN, UP); }
+};
+cv.onpointerup = e => { const d = drag; drag = null; if (d && !d.moved && th < -.6) { const c = cell(e); if (c) tryPlay(c); } };
+cv.onpointercancel = () => { drag = null; };
+cv.onpointerleave = () => { hover = null; };
+cv.onkeydown = e => {
+  const m = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+  if (m) { hover = null; cursor = cursor ? [clamp(cursor[0] + m[0], 0, 8), clamp(cursor[1] + m[1], 0, 8)] : [4, 4]; e.preventDefault(); }
+  else if ((e.key === 'Enter' || e.key === ' ') && cursor) { tryPlay(cursor); e.preventDefault(); }
+};
+
+/* ---------- 音（はじめは切ってある） ---------- */
+let ac = null, sound = false;
+$('snd').onclick = () => { sound = !sound; ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); put('snd', sound ? '音を切る' : '音を入れる'); };
+function tone(fq, vol, len, type = 'sine') { const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.value = fq;
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + .002 + len * .01); v.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len); }
+function clack() {
+  if (!sound) return;
+  const n = ac.sampleRate * .03 | 0, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 9);
+  const s = ac.createBufferSource(), q = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = buf; q.type = 'bandpass'; q.frequency.value = 2300; q.Q.value = 1.2; v.gain.value = .55;
+  s.connect(q).connect(v).connect(ac.destination); s.start(); tone(1150, .16, .05); tone(420, .2, .09);
+}
+function chime(s) { if (sound) { const k = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568][8 - s.y]; tone(k, .035, 3.2); tone(k * 2.01, .01, 2); } }
+
+addEventListener('resize', resize);
+fresh(); resize(); frame();
+}
+</script>
+</body>
+</html>
