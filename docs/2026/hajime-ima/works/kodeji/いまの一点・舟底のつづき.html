@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122b3b">
+<title>舟底のつづき　｜　こでじ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102638;color:#fff8df;font-family:"Hiragino Mincho ProN","Yu Mincho",YuMincho,"Noto Serif CJK JP",serif}
+main{min-height:480px;height:100vh;height:100svh;position:relative;overflow:hidden;isolation:isolate}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#light{z-index:-1}
+#paper{z-index:0}
+#grain{z-index:4;opacity:.16;mix-blend-mode:soft-light}
+header,footer{position:absolute;left:4.5%;right:4.5%;display:flex;align-items:center;justify-content:space-between;z-index:3}
+header{top:5.2%;color:#efdec4}
+h1{font-size:clamp(15px,2.1vh,23px);font-weight:400;letter-spacing:.26em;margin:0}
+.name{font-size:14px;letter-spacing:.28em}
+#poem{position:absolute;top:27%;left:0;width:100%;transform:translateY(-50%);text-align:center;white-space:pre-line;letter-spacing:.14em;font-weight:500;font-size:clamp(16px,min(2.85vh,4.82vw),34px);line-height:2.1;margin:0;text-shadow:0 1px 8px #122c3a66;transition:opacity .32s}
+footer{bottom:4%;height:44px;font-size:14px;letter-spacing:.12em;color:#e4d9bf}
+button{font:inherit;cursor:pointer;padding:0;color:inherit;border:none;background:none;min-width:44px;min-height:44px;letter-spacing:.15em;touch-action:manipulation}
+button:focus-visible{outline:2px solid #f6ce92;outline-offset:5px}
+#next{position:absolute;top:83.7%;transform:translate(-50%,-50%);left:50%;font-size:clamp(17px,2.3vh,25px);white-space:nowrap;z-index:2;letter-spacing:.23em;color:#ffedc9;transition:opacity .28s}
+#next:after{content:"";width:100%;display:block;margin:9px 0 0;border-bottom:1px solid #dfb488;transition:transform .4s;transform:scaleX(.48)}
+#next:hover:after,#next:focus-visible:after{transform:scaleX(1)}
+#next:before{content:"";position:absolute;width:min(96vw,80vh);height:43svh;bottom:95%;left:50%;transform:translateX(-50%)}
+#progress{display:flex;align-items:center;gap:9px}
+i{display:block;width:5px;height:5px;transform:rotate(45deg);border:1px solid #dbc49e}
+i.on{width:8px;height:8px;background:#ffdaa1}
+#back{visibility:hidden}
+#back.show{visibility:visible}
+@media(max-width:540px){header{top:4.1%}footer{bottom:2.6%;font-size:13px}#poem{letter-spacing:.06em;line-height:2.17}#next{top:81%}.name{font-size:13px}}
+@media(max-height:580px){main{min-height:330px}header{top:4%}#poem{line-height:1.56;font-size:min(4.1vh,4.4vw);top:25%}#next{top:87%;font-size:16px}footer{bottom:3%;font-size:12px;pointer-events:none}#back{pointer-events:auto}h1{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main>
+ <canvas id="light" aria-hidden="true"></canvas>
+ <header><h1>舟底のつづき</h1><span class="name">こでじ</span></header>
+ <p id="poem" aria-hidden="true"></p>
+ <canvas id="paper" aria-hidden="true"></canvas>
+ <button id="next" type="button" aria-describedby="read">舟をひらく</button>
+ <footer><button id="back" type="button">一つ戻る</button><div id="progress" aria-hidden="true"></div></footer>
+ <canvas id="grain" aria-hidden="true"></canvas>
+ <div id="read" aria-live="polite" aria-atomic="true" style="position:absolute;clip-path:inset(50%);height:1px;overflow:hidden"></div>
+</main>
+<script>
+'use strict';
+const scenes=[
+ ['白い小舟が、こつんと\nわたしの長靴に着いた。\n\n舟の底に、えんぴつで','おかえ','舟をひらく',0],
+ ['右のへりをひらいた。\n左のへりをひらいた。\nまんなかの山を、親指でのばした。','おかえり','紙を裏返す',1],
+ ['舟が一艘、なくなった。\n\n紙の裏に、わたしはこう書いた。','ただいま','舟を折る',1],
+ ['三度、書く場所を変えた。\n\nここまでしか、見えないように。','ただ','向こうへ流す',0],
+ ['白い小舟が、こつんと\nあなたの長靴に着いた。','ただ','舟をひらく',0],
+ ['','ただいま','はじめに戻る',1]
+];
+const $=id=>document.getElementById(id);
+const main=document.querySelector('main'), sky=$('light').getContext('2d'),ctx=$('paper').getContext('2d');
+const motion=matchMedia('(prefers-reduced-motion:reduce)');
+let w,h,dpr,level,unit,r=33,page=0,run=null,frame=0;
+const rnd=()=>((r=Math.imul(r,1664525)+1013904223>>>0)/4294967296);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,t)));
+function gradient(c,x,y,X,Y,stops){
+ let g=c.createLinearGradient(x,y,X,Y);
+ for(const [p,color] of stops) g.addColorStop(p,color);
+ return g;
+}
+function landscape(){
+ r=3621;
+ const c=sky,L=level;
+ c.fillStyle=gradient(c,0,0,0,L,[[0,'#0b2134'],[.6,'#204153'],[.84,'#506370'],[.955,'#a48a82'],[1,'#efb584']]);
+ c.fillRect(0,0,w,L+2);
+ const glow=c.createRadialGradient(w*.73,L,0,w*.73,L,w*.36);
+ glow.addColorStop(0,'#ffc48390');glow.addColorStop(.55,'#e899730d');glow.addColorStop(1,'#ed7c4400');
+ c.fillStyle=glow;c.fillRect(0,0,w,L);
+ for(let j=0;j<w*.13;j++){
+  const x=rnd()*w,y=rnd()*L*.76;
+  c.fillStyle='rgba(255,237,193,'+(.08+rnd()*.47)+')';
+  c.fillRect(x,y,.45+rnd(),.45+rnd());
+ }
+ for(let i=0;i<155;i++){
+  let x=rnd()*w,y=L*(.83+rnd()*.16);
+  c.fillStyle=i%2?'#f2c39615':'#253b4a11';c.fillRect(x,y,w*.15*rnd(),.25+rnd());
+ }
+ for(let j=0;j<3;j++){
+  c.beginPath();c.moveTo(-1,L+1);
+  let noise=0;
+  for(let x=-1;x<=w+3;x+=2){
+   let u=x/w;
+   noise=.91*noise+(rnd()-.5)*.0028;
+   let coast=(.028+.011*Math.sin(16*u+3*j)+.004*Math.sin(49*u+j)+noise);
+   let edge=Math.max(0,2*Math.abs(u-.72)-.3);
+   let y=L-h*((2.2-j*.63)*coast*edge+(j===0?.009:0));
+   c.lineTo(x,y);
+  }
+  c.lineTo(w+2,L+1);c.fillStyle=['#686572','#344957','#1a3546'][j];c.fill();
+ }
+ c.fillStyle=gradient(c,0,L,0,h,[[0,'#697578'],[.055,'#435f6a'],[.34,'#224654'],[.73,'#112e40'],[1,'#0b2132']]);
+ c.fillRect(0,L,w,h-L);
+ for(let k=0;k<w*6;k++){
+   let q=rnd()**1.7,x=rnd()*w,y=L+q*(h-L);
+   c.fillStyle=k%2?'#b9d7c615':'#031b321e';
+   c.fillRect(x,y,(.004+rnd()*.045)*w*(.3+q),.24+rnd()*(.4+q));
+ }
+ for(let i=0;i<490;i++){
+   let q=rnd()**2, x=w*(.73+(rnd()-rnd())*(.045+.27*q));
+   c.fillStyle='rgba(250,183,125,'+((1-q)*rnd()*.47)+')';
+   c.fillRect(x,L+q*h*.32,rnd()*(3+.012*w),.3+rnd()*1.15)
+ }
+ for(const pos of [.091,.103,.108,.16,.215,.873,.886,.948]){
+  let x=pos*w,y=L-2-rnd()*2;
+  c.fillStyle='#ffd597';c.shadowColor='#ffab5a';c.shadowBlur=6;c.fillRect(x,y,1.9,1.6);c.shadowBlur=0;
+  for(let i=0;i<10;i++){c.fillStyle='#fdb67570';c.fillRect(x+rnd()*4-2,L+rnd()*.03*h,rnd()*3,.65)}
+ }
+}
+function fit(){
+ w=main.clientWidth;h=main.clientHeight;dpr=Math.min(2,devicePixelRatio);
+ level=Math.round(h*.457);unit=Math.min(w/670,h/850);
+ for(let c of [sky,ctx]){
+  c.canvas.width=Math.round(w*dpr);c.canvas.height=Math.round(h*dpr);c.setTransform(dpr,0,0,dpr,0,0);
+ }
+ landscape();
+ let g=$('grain').getContext('2d'),gw=g.canvas.width=Math.round(w*1.25),gh=g.canvas.height=Math.round(h*1.25);
+ let a=g.createImageData(gw,gh);
+ for(let j=0;j<a.data.length;j+=4){a.data[j]=a.data[j+1]=a.data[j+2]=rnd()*256;a.data[j+3]=255}
+ g.putImageData(a,0,0);
+ draw(performance.now()); 
+}
+function poly(color,...points){
+ ctx.beginPath();
+ points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+ ctx.fillStyle=color;ctx.fill();
+}
+function fold(f,word,opacity,side){
+ const p=(x,y,a,b)=>[lerp(x,a,f),lerp(y,b,f)];
+ const A=p(10,80,93,9),B=p(590,80,507,9),C=p(466,218,507,251),D=p(134,218,93,251),
+ T=p(300,2,300,9),M=p(300,144,300,130),F=p(300,218,300,251),U=p(300,84,300,9);
+ const tint=(from,to)=>'rgb('+from.map((x,i)=>Math.round(lerp(x,to[i],f))).join(',')+')';
+ const left=tint([180,174,158],[250,241,214]),right=tint([144,146,145],[252,240,211]);
+ poly(left,A,U,M,D);poly(right,U,B,C,M);
+ poly(tint([255,247,219],[255,246,222]),p(171,155,94,10),T,M);
+ poly(tint([215,204,179],[241,228,199]),T,p(429,155,506,10),M);
+ poly(gradient(ctx,0,80,310,217,[[0,'#fffae4'],[1,side?'#ede2c9':'#f5e9ce']]),A,M,F,D);
+ poly(gradient(ctx,303,140,560,227,[[0,'#f6ebd0'],[1,'#efe0c2']]),M,B,C,F);
+ poly(tint([229,216,191],[251,242,216]),A,p(295,143,300,130),D);
+ poly(tint([253,246,224],[255,246,222]),B,C,M);
+ ctx.save();ctx.globalAlpha=f*.34;
+ for(const [a,b] of [[T,F], [A,C],[B,D],[[93,130],[507,130]]]){
+  ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle='#8e7d64';ctx.lineWidth=.85;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(a[0]+1,a[1]+1);ctx.lineTo(b[0]+1,b[1]+1);ctx.strokeStyle='white';ctx.stroke();
+ }
+ ctx.restore();
+ ctx.save();ctx.globalAlpha=opacity;ctx.fillStyle='#273b47';
+ const size=lerp(39,49,f);
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='500 '+size+'px "Hiragino Mincho ProN","Yu Mincho",YuMincho,serif';
+ [...word].forEach((ch,i)=>{
+  ctx.save();ctx.translate(300+(i-(word.length-1)/2)*size*1.32,lerp(181,131,f)+[1,-1,1,-1][i]);ctx.rotate([-.049,.037,-.022,.04][i]);ctx.fillText(ch,0,0);ctx.restore()
+ });
+ ctx.restore();
+}
+function show(n){
+ const [lines,word,button]=scenes[n];
+ $('poem').textContent=lines;$('next').textContent=button;
+ $('back').classList.toggle('show',n>0);
+ $('progress').innerHTML=scenes.map((_,i)=>'<i class="'+(n===i?'on':'')+'"></i>').join('');
+ $('read').textContent=lines+'　'+word;
+}
+function draw(time){
+ const c=ctx, clock=motion.matches?0:time/1000;
+ c.clearRect(0,0,w,h);
+ let target=run?run.to:page,src=scenes[page],dst=scenes[target],t=run?Math.min(1,(time-run.at)/run.ms):1;
+ let sending=run&&Math.min(page,target)===3&&Math.max(page,target)===4;
+ let reverse=run&&Math.min(page,target)===1&&Math.max(page,target)===2;
+ let f=lerp(src[3],dst[3],ease(t)),small=sending?Math.sin(Math.PI*t)**2:0;
+ let turn=reverse?Math.abs(Math.cos(Math.PI*ease(t))):1;
+ let ink=src[1]===dst[1]?1:ease(Math.abs(t-.5)*2.9-.38);
+ let current=t<.5?page:target;
+ let smooth=ease(t),end=lerp(+(page===5),+(target===5),smooth);
+ let sy=unit*(1-.986*small)*(1+end*.26);
+ let x=w*(.5+.23*small),y=lerp(h*(.609-.114*end),level,small)+(1-f)*sy*2.7*Math.sin(clock*1.23);
+ c.save();c.translate(x,y);c.scale(sy,sy);
+ const low=88+f*33;
+ for(let i=0;i<36;i++){
+  let k=i/36,offset=12*Math.sin(i*832+clock*.72);
+  c.fillStyle='rgba(4,20,31,'+(.38*(1-k))+')';
+  c.fillRect(-190+k*110+offset,low+2+i*1.4,380-k*220,1.1);
+ }
+ for(let j=0;j<26;j++){
+  let dir=j%2?1:-1,l=12+55*(.5+.5*Math.sin(j*41+clock*.65));
+  c.fillStyle='rgba(255,224,165,'+(.28*(1-j/26)*(1-f))+')';
+  c.fillRect(dir*(177+53*Math.sin(j*6.7)+j*3)-l*.5,low+4+j*1.6,l,1);
+ }
+ c.save();c.scale(turn,1);c.rotate((1-f)*.009*Math.sin(clock*.93));c.translate(-300,-130);
+ fold(f,scenes[current][1],ink,current>=2);
+ c.restore();c.restore();
+ if(run){
+   if(!run.shown&&t>=.5){show(target);run.shown=true}
+   if(t>=.69){$('poem').style.opacity=1;$('next').style.opacity=1}
+   if(t>=1){page=target;run=null}
+ }
+}
+function loop(t){
+ frame=0;draw(t);
+ if(run||(!motion.matches&&!scenes[page][3]))frame=requestAnimationFrame(loop)
+}
+function wake(){if(!frame)frame=requestAnimationFrame(loop)}
+function go(delta){
+ if(run)return;
+ let to=(page+delta)%scenes.length;if(to<0)return;
+ if(motion.matches){page=to;show(page);draw(0);return}
+ $('poem').style.opacity=0;$('next').style.opacity=0;
+ run={at:performance.now(),to,ms:Math.min(to,page)===3?2350:1150,shown:false};wake();
+}
+$('next').onclick=()=>go(1);$('back').onclick=()=>go(-1);
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(e.key==='ArrowRight'?1:-1)}
+});
+motion.addEventListener('change',wake);
+window.addEventListener('resize',fit);show(0);fit();wake();
+</script>
+</html>

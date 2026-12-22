@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">雨の夜の、夜ふかし屋</title>
+  <desc id="desc">平坦な色面で描いた夜の屋台。料理人が一人、吊りランプが三つ、カウンターには猫が一匹。鍋から湯気が立ち、外には雨が降る。品書きは、おでん、焼き鳥、ラーメン、だし巻きの四品。</desc>
+  <defs>
+    <pattern id="rain" width="125" height="125" patternUnits="userSpaceOnUse">
+      <path d="M28 8 15 37 M96 65 83 94" fill="none" stroke="#7c9caa" stroke-width="3" stroke-linecap="round"/>
+    </pattern>
+    <pattern id="roof-stripes" width="100" height="90" patternUnits="userSpaceOnUse">
+      <path d="M0 0H50V90H0Z" fill="#ce645b"/>
+    </pattern>
+  </defs>
+
+  <!-- A single flat illustration, without motion or raster images. -->
+  <path fill="#172d40" d="M0 0H1200V900H0Z"/>
+  <circle cx="1040" cy="132" r="50" fill="#294356"/>
+  <path fill="#20394b" d="M0 321H81V206H190V392H273V268H350V506H0ZM941 350H1020V234H1100V298H1200V640H941Z"/>
+  <g fill="#426170">
+    <path d="M107 240h18v34h-18zm36 0h18v34h-18zm-36 65h18v34h-18zm36 0h18v34h-18zM1047 269h20v31h-20zm0 63h20v31h-20z"/>
+  </g>
+  <path d="M0 680Q300 655 600 681T1200 676V900H0Z" fill="#203c4b"/>
+  <path d="M0 0H1200V900H0Z" fill="url(#rain)" opacity=".5"/>
+  <g fill="none" stroke="#557584" stroke-width="3">
+    <path d="M54 754q28 15 56 0m936 27q34 17 68 0M119 846q35 16 70 0m817-7q40 18 80 0"/>
+  </g>
+  <g fill="#af8e6d">
+    <path d="M308 780h504l-48 13H349zm73 29h331l-34 9H408zm68 29h225l-22 7H466Z"/>
+  </g>
+  <ellipse cx="607" cy="758" rx="429" ry="29" fill="#122a37"/>
+
+  <!-- Timber frame and warm interior. -->
+  <path d="M251 291H949V623H251Z" fill="#e5ad76"/>
+  <path d="M278 308H922V573H278Z" fill="#f5ca8d"/>
+  <path d="M278 411H922V425H278Z" fill="#dea570"/>
+  <path d="M278 425H922V434H278Z" fill="#eeba7e"/>
+  <path d="M237 276h25v450h-25zm701 0h25v450h-25z" fill="#77534c"/>
+  <path d="M247 302h7v403h-7zm700 0h7v403h-7z" fill="#a5755b"/>
+  <path d="M260 314h680v21H260Z" fill="#a56f55"/>
+
+  <!-- Three hanging lamps. -->
+  <g id="hanging-lamps">
+    <g id="lamp-1">
+      <path d="M352 283v61" stroke="#644b46" stroke-width="5"/>
+      <rect x="327" y="343" width="50" height="67" rx="22" fill="#ffe6a8"/>
+      <path d="M337 344h30m-30 65h30" stroke="#af7754" stroke-width="5" stroke-linecap="round"/>
+      <path d="M343 355v40m18-40v40" stroke="#efbb76" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="lamp-2" transform="translate(45 0)">
+      <path d="M600 283v61" stroke="#644b46" stroke-width="5"/>
+      <rect x="575" y="343" width="50" height="67" rx="22" fill="#ffe6a8"/>
+      <path d="M585 344h30m-30 65h30" stroke="#af7754" stroke-width="5" stroke-linecap="round"/>
+      <path d="M591 355v40m18-40v40" stroke="#efbb76" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="lamp-3">
+      <path d="M848 283v61" stroke="#644b46" stroke-width="5"/>
+      <rect x="823" y="343" width="50" height="67" rx="22" fill="#ffe6a8"/>
+      <path d="M833 344h30m-30 65h30" stroke="#af7754" stroke-width="5" stroke-linecap="round"/>
+      <path d="M839 355v40m18-40v40" stroke="#efbb76" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Four dishes, one handwritten-style menu board. -->
+  <g id="menu" font-family="'Yu Gothic', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif" fill="#674c45">
+    <path d="M739 424h159v126H739Z" fill="#b87e5d"/>
+    <path d="M745 430h147v114H745Z" fill="#ffe5b1"/>
+    <g font-size="20" font-weight="700" letter-spacing="2">
+      <text x="760" y="454">おでん</text>
+      <text x="760" y="481">焼き鳥</text>
+      <text x="760" y="508">ラーメン</text>
+      <text x="760" y="535">だし巻き</text>
+    </g>
+    <g fill="#c16b50"><circle cx="877" cy="447" r="3"/><circle cx="877" cy="474" r="3"/><circle cx="877" cy="501" r="3"/><circle cx="877" cy="528" r="3"/></g>
+  </g>
+
+  <!-- One cook. -->
+  <g id="cook">
+    <path d="M504 489q-28 7-39 36l-18 37 30 10 25-34 1 40h140l-5-58q-6-26-40-31Z" fill="#405f65"/>
+    <path d="M527 486h56l21 91h-94Z" fill="#f6edce"/>
+    <path d="m525 494 15 24m46-24-14 24" stroke="#d3b28b" stroke-width="5"/>
+    <path d="M535 472h42v29q-19 17-42 0Z" fill="#d89068"/>
+    <ellipse cx="555" cy="448" rx="41" ry="39" fill="#efb184"/>
+    <circle cx="514" cy="454" r="8" fill="#efb184"/>
+    <circle cx="596" cy="454" r="8" fill="#efb184"/>
+    <path d="M516 435q-6-33 36-34 47-3 43 34l-10-13h-59Z" fill="#594943"/>
+    <path d="M515 424v-15q-14-7-8-21 5-13 21-11 5-18 23-17 19-3 27 16 19-6 27 10 9 15-8 24v14Z" fill="#fff2d5"/>
+    <path d="M516 420h80v12h-80Z" fill="#e9d7b3"/>
+    <g fill="none" stroke="#654a40" stroke-width="3.5" stroke-linecap="round">
+      <path d="M531 449q5-5 10 0m29 0q5-5 10 0m-34 17q9 8 18 0"/>
+    </g>
+    <ellipse cx="527" cy="460" rx="8" ry="4" fill="#df9170"/>
+    <ellipse cx="583" cy="460" rx="8" ry="4" fill="#df9170"/>
+    <path d="m621 526 21 14 32-26" fill="none" stroke="#405f65" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m669 516 12-11" stroke="#efb184" stroke-width="19" stroke-linecap="round"/>
+    <path d="m683 499 18-42" stroke="#775c4e" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="704" cy="450" rx="14" ry="9" transform="rotate(-20 704 450)" fill="#e7ede1"/>
+    <path d="m455 556-18 7" stroke="#efb184" stroke-width="20" stroke-linecap="round"/>
+  </g>
+
+  <!-- Pot, soup and curling steam. -->
+  <g id="steaming-pot">
+    <path d="M320 539h119v40H320Z" fill="#52767b"/>
+    <path d="M320 548q-21-6-20 8t23 12m115-20q20-6 19 8t-20 12" fill="none" stroke="#52767b" stroke-width="9"/>
+    <ellipse cx="379" cy="539" rx="59" ry="13" fill="#88a6a1"/>
+    <ellipse cx="379" cy="539" rx="49" ry="9" fill="#c88e56"/>
+    <path d="m344 536 14-6 13 9-17 5zm40-4 16-1 6 11-20-1z" fill="#f7dca1"/>
+    <circle cx="419" cy="538" r="6" fill="#e7b878"/>
+    <path d="M334 549v22m8-20v20" stroke="#739393" stroke-width="4"/>
+    <g fill="none" stroke="#fff0cb" stroke-width="7" stroke-linecap="round">
+      <path d="M349 514c-24-24 22-29 4-55"/>
+      <path d="M382 510c-22-30 25-36 3-69"/>
+      <path d="M413 514c-20-21 21-29 8-46"/>
+    </g>
+  </g>
+
+  <!-- Counter and quiet details. -->
+  <path d="M226 576h748v27H226Z" fill="#794e45"/>
+  <path d="M226 576h748v9H226Z" fill="#b27b57"/>
+  <path d="M262 603h676v119H262Z" fill="#ce845c"/>
+  <path d="M281 617h638v89H281Z" fill="#d99769"/>
+  <g stroke="#be7956" stroke-width="4"><path d="M440 617v89m160-89v89m160-89v89"/></g>
+  <path d="M262 715h676v13H262Z" fill="#85584b"/>
+  <path d="M278 728h24v25h-24zm620 0h24v25h-24z" fill="#5f4944"/>
+  <g id="tableware">
+    <path d="M665 563h63l-11 12h-40Z" fill="#ecedda"/>
+    <ellipse cx="696" cy="562" rx="32" ry="5" fill="#f7edd0"/>
+    <path d="m688 559 28-17m-21 18 28-16" stroke="#795747" stroke-width="3" stroke-linecap="round"/>
+    <path d="M288 552h18v24h-18Z" fill="#e5ece0"/>
+    <path d="M291 553h12v5h-12Z" fill="#a1b8a6"/>
+  </g>
+
+  <!-- Exactly one cat sitting on the counter. -->
+  <g id="counter-cat" transform="translate(65 0)">
+    <path d="M853 566q44 12 49-10 3-16-13-15" fill="none" stroke="#e9a665" stroke-width="17" stroke-linecap="round"/>
+    <path d="M808 566q-5-21 8-43h38q20 23 13 45Z" fill="#e9a665"/>
+    <path d="m806 504-1-27 23 16 19-1 21-17-2 32q4 28-29 29-34 0-31-32Z" fill="#f0b572"/>
+    <path d="m810 485 2 14 11-4zm51-1-10 12 11 3Z" fill="#cb7b68"/>
+    <path d="M831 493v11m11-11v11" stroke="#b7754d" stroke-width="5" stroke-linecap="round"/>
+    <path d="M822 513q4 5 8 0m14 0q4 5 8 0" fill="none" stroke="#5f4c43" stroke-width="3" stroke-linecap="round"/>
+    <path d="m834 519 4 4 4-4Z" fill="#9f6658"/>
+    <path d="M821 536q15 9 29 0l-3 30h-23Z" fill="#ffe1b2"/>
+    <path d="M824 558v14m25-14v14" stroke="#f9cf97" stroke-width="12" stroke-linecap="round"/>
+    <path d="m816 520-19-3m19 9-18 3m60-9 18-3m-18 9 18 3" fill="none" stroke="#8c644c" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Two empty stools beneath the eaves. -->
+  <g stroke="#795b50" stroke-width="12" stroke-linecap="round">
+    <path d="m397 689-12 63m61-63 12 63m-68-22h62M743 689l-12 63m61-63 12 63m-68-22h62"/>
+  </g>
+  <g fill="#b57859"><rect x="370" y="672" width="102" height="21" rx="6"/><rect x="716" y="672" width="102" height="21" rx="6"/></g>
+  <g fill="#e0a473"><rect x="370" y="672" width="102" height="7" rx="3"/><rect x="716" y="672" width="102" height="7" rx="3"/></g>
+
+  <!-- Rain-sheltering striped canopy and the shop sign. -->
+  <path d="M264 196h672l67 101H197Z" fill="#e48b74"/>
+  <path d="M264 196h672l67 101H197Z" fill="url(#roof-stripes)"/>
+  <path d="M264 196h672" stroke="#f1ab84" stroke-width="10" stroke-linecap="round"/>
+  <path d="M197 291h806v18H197Z" fill="#a84f4b"/>
+  <path d="M197 305h806v16q-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-25 24-50 0-28 24-56 0Z" fill="#c96559"/>
+  <rect x="477" y="221" width="246" height="57" rx="6" fill="#815046"/>
+  <rect x="484" y="227" width="232" height="43" rx="3" fill="#ffe1a8"/>
+  <text x="600" y="258" text-anchor="middle" font-family="'Yu Gothic', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif" font-size="27" font-weight="700" letter-spacing="5" fill="#805047">夜ふかし屋</text>
+  <g fill="#a9c5c6"><path d="M204 331q-7 14-7 19a7 7 0 0 0 14 0q0-5-7-19zm790 0q-7 14-7 19a7 7 0 0 0 14 0q0-5-7-19z"/></g>
+  <g fill="none" stroke="#88a7ad" stroke-width="3" stroke-linecap="round"><path d="m160 670-8 19m904-37-8 19M150 704h23m869-18h23"/></g>
+</svg>

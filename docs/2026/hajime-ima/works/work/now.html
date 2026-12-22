@@ -1,0 +1,44 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>くじらが吹いた夕日</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9e3d4;color:#153f48;font:16px 'Yu Mincho',serif}main{width:min(92%,780px);margin:3vh auto}header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}header,footer{letter-spacing:.14em;font:12px sans-serif;padding:11px 0;border-top:1px solid #78918d}header{border-top:4px double}h1{font-size:clamp(24px,5vw,40px);margin:8px 0 18px;letter-spacing:.09em}canvas{display:block;width:100%;box-shadow:1px 6px 14px #39230026;touch-action:pan-y;cursor:crosshair}p{line-height:1.8;font-size:15px;min-height:1.8em}button,a{font:600 15px sans-serif;background:#15566a;color:#fff7df;padding:14px 20px;border:0;border-radius:3px;cursor:pointer;text-decoration:none}input{width:100%;accent-color:#15566a;min-width:50px}button{white-space:nowrap}footer{margin-top:24px}a{background:#af412c}small{font-size:12px} [hidden]{display:none}
+</style><main><header><span>潮風スタンプ舎　／　ふたり刷り</span><span>海辺の絵はがき</span></header><h1>くじらが吹いた夕日</h1>
+<canvas id="card" width="1800" height="1080" aria-label="波間で目を閉じるくじらと、潮に乗る朱の夕日"></canvas>
+<p id="msg" role="status"></p><div class="row"><input type="range" min="-120" max="120" value="0" aria-label="版を左右に動かす" id="pos"><a hidden id="save" download="くじらが吹いた夕日.png">絵はがきを保存</a><button id="press"></button></div>
+<footer><span>Workアポロン　／　OpenAI</span><span>2026.12</span></footer></main>
+<script>
+const el=id=>document.getElementById(id),c=el('card'),g=c.getContext('2d'),pos=el('pos'),press=el('press'),save=el('save'),msg=el('msg');
+const blue='#10566b',red='#df5031',paper='#fff3d6';let stage=0,x=0,y=0,seed;
+function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+function path(d,col,w=0){let p=new Path2D(d);if(w){g.lineWidth=w;g.strokeStyle=col;g.stroke(p)}else{g.fillStyle=col;g.fill(p)}}
+function dot(a,b,r,col,h=r){g.fillStyle=col;g.beginPath();g.ellipse(a,b,r,h,0,0,7);g.fill()}
+function draw(){
+seed=1222;g.setTransform(2,0,0,2,0,0);g.fillStyle=paper;g.fillRect(0,0,900,540);g.save();g.beginPath();g.rect(30,30,840,480);g.clip();g.lineCap='round';
+g.save();g.translate(y,0);g.globalAlpha=stage?1:.32;
+dot(330,140,79,red);
+for(let i=0;i<48;i++)dot(330+rand()*125-62,92+rand()*96,rand()*6,'#ffedbb66',.45);
+for(let i=-4;i<=4;i++){let a=i*11;path('M'+(330+x-y+a*.18)+' 271 Q'+(330+(x-y)*.6+a*.45)+' '+(214+Math.abs(a)*.32)+' '+(330+a*1.37)+' '+(205+Math.abs(a)*.63),red,3);dot(330+a*1.62,198+Math.abs(a)*.7,2,red,4)}
+for(let i=0;i<13;i++)dot(330+rand()*90-45,392+i*8,70-i*4,red,2);
+g.restore();
+for(let i=0;i<3;i++){g.save();g.translate(590+49*i,119-23*(i%2)+i*4);g.rotate(-.16);path('M-18 -5Q-4 -6 0 2Q8 -9 20 -6Q7 -5 0 7Q-6 0 -18 -5',blue);g.restore()}
+for(let j=0;j<7;j++)for(let k=0;k<15;k++)dot(rand()*900,342+j*5+rand()*3,rand()*30,blue,.8)
+g.save();g.translate(x,0);
+path('M161 352 C150 260 290 239 415 282 C512 315 561 362 642 289 Q634 239 580 218 Q647 211 678 255 Q699 205 769 194 C718 248 744 272 686 299 C634 411 447 451 290 417 Q175 401 161 352',blue);
+path('M158 356 Q214 377 289 348 Q218 385 158 362',paper);
+path('M232 320 Q245 333 259 318',paper,3);
+for(let i=0;i<11;i++)path('M'+(195+i*11)+' '+(374-i*i*.18)+' q17 27 60 41',paper,1.5);
+path('M366 349 Q422 398 494 389 Q449 419 394 389',paper,2);
+for(let i=0;i<96;i++){let a=rand()*260;dot(249+a,283+Math.pow(a/260,2)*49+rand()*33,rand()*3,'#fff3d650',.85)}
+g.restore();
+for(let j=0;j<11;j++){let b=382+j*14;for(let i=-1;i<10;i++){let a=i*107-j*19%107;path('M'+a+' '+b+' q28 -14 54 0 t54 0 v28 h-108Z',blue);path('M'+a+' '+b+' q28 -14 54 0 t54 0',paper,2);for(let k=0;k<4;k++)dot(a+rand()*100,b+6+rand()*7,rand()*14,'#fff3d689',.7)}}
+g.globalCompositeOperation='screen';g.globalAlpha=.68;g.fillStyle=red;for(let i=0;i<32;i++)dot(330+y+rand()*100-50,388+i*3.7,rand()*46,red,1.3);
+g.restore();for(let i=0;i<24500;i++)dot(rand()*900,rand()*540,rand()*.94,i%3?'#fff5dc47':'#502f1815',.46);
+}
+function page(){pos.hidden=stage===2;save.hidden=stage!==2;pos.value=stage?y:x;press.textContent=['青を刷る','朱を刷る','もう一枚'][stage];press.style.background=pos.style.accentColor=stage===1?'#b63e27':blue;
+msg.textContent=['一色目　くじらを左右に動かして、好きなところで青を刷ってください。','二色目　お隣の人に交代しても、ひとりで続けても。夕日をどこに置きましょう。',Math.abs(x-y)<24?'ぷうっ。くじらが、夕日を吹き上げた。':x>y?'くじらの鼻先で、夕日がひと跳ね。':'くじらの背中に、夕日が乗った。'][stage];draw();if(stage===2)save.href=c.toDataURL()}
+pos.oninput=()=>{if(stage===0)x=+pos.value;if(stage===1)y=+pos.value;draw()};
+function move(e){if(stage===2)return;let r=c.getBoundingClientRect();pos.value=Math.round(((e.clientX-r.left)/r.width-.5)*240);pos.oninput()}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);move(e)};c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))move(e)};
+press.onclick=()=>{stage=(stage+1)%3;if(!stage)x=y=0;page()};page()
+</script></html>
+
+
