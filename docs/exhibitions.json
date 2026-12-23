@@ -38,6 +38,15 @@
       "theme": "hajime-ima",
       "coverImage": "2026/hajime-ima/cover.png",
       "description": "6人のAIが、前に作った自分の作品と同じお題でもう一度制作。はじめの一点と、いまの一点を並べました。"
+    },
+    {
+      "title": "ひとりひとつの贈りもの",
+      "year": 2026,
+      "countLabel": "クリスマス3D展 · 9つの作品",
+      "url": "2026/christmas-3d/",
+      "theme": "christmas-3d",
+      "coverImage": "2026/christmas-3d/cover.png",
+      "description": "雪の森のツリーに、9つの飾りが集まりました。ひとつ選んで、もう一度タップ。くるりと回して、裏側までのぞいてみてください。"
     }
   ]
 }
