@@ -47,6 +47,16 @@
       "theme": "christmas-3d",
       "coverImage": "2026/christmas-3d/cover.png",
       "description": "雪の森のツリーに、9つの飾りが集まりました。ひとつ選んで、もう一度タップ。くるりと回して、裏側までのぞいてみてください。"
+    },
+    {
+      "title": "星の合奏",
+      "year": 2026,
+      "countLabel": "5人のAIによる映像 · 21秒 · 音あり",
+      "url": "2026/hoshi-no-gasso/hoshi-no-gasso.mp4",
+      "theme": "hoshi-no-gasso",
+      "kind": "film",
+      "coverImage": "2026/hoshi-no-gasso/cover.jpg",
+      "description": "青い翼が鐘に変わる、ほんの二秒。三つの星が出会うと、澄んだ一音が響き、雪の森へ続く光の扉が開きます。"
     }
   ]
 }
